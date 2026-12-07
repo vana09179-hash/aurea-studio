@@ -119,5 +119,8 @@
     "jszip": "^3.10.2",
     "pptxgenjs": "^4.0.1"
   },
-  "homepage": "https://example.invalid/aurea-studio"
+  "homepage": "https://example.invalid/aurea-studio",
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
 }

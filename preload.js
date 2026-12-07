@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('aurea', {
   aiOutline: (o) => ipcRenderer.invoke('ai:outline', o),
   openLink: (u) => ipcRenderer.invoke('open:link', u),
   wasCrashed: () => ipcRenderer.invoke('app:crashed'),
+  aiChat: (o) => ipcRenderer.invoke('ai:chat', o),
   exportPdfRaster: (o) => ipcRenderer.invoke('export:pdfRaster', o),
   histSave: (o) => ipcRenderer.invoke('hist:save', o),
   histList: (k) => ipcRenderer.invoke('hist:list', k),

@@ -285,7 +285,7 @@ let crashedOnce = false, crashCount = 0;
 ipcMain.handle('app:crashed', () => { const v = crashedOnce; crashedOnce = false; return v; });
 ipcMain.handle('open:link', async (_e, url) => {
   const u = new URL(url);
-  if (u.protocol === 'https:' && ['aistudio.google.com', 'vana09179-hash.github.io', 'fonts.google.com'].includes(u.hostname)) await shell.openExternal(u.href);
+  if (u.protocol === 'https:' && ['aistudio.google.com', 'gemini.google.com', 'vana09179-hash.github.io', 'fonts.google.com'].includes(u.hostname)) await shell.openExternal(u.href);
 });
 ipcMain.handle('ai:settings', async (_e, patch) => {
   const cur = readAi();
@@ -326,30 +326,59 @@ function salvageOutline(text) {
   const m = (k) => { const r = new RegExp('"' + k + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"').exec(text); try { return r ? JSON.parse('"' + r[1] + '"') : ''; } catch { return r ? r[1] : ''; } };
   return { title: m('title'), subtitle: m('subtitle'), slides };
 }
-ipcMain.handle('ai:outline', async (_e, o) => {
-  const topic = String(o.topic || '').slice(0, 300).trim();
-  if (!topic) throw new Error('Вкажіть тему презентації');
-  const n = Math.min(10, Math.max(3, +o.count || 5));
-  const lang = o.lang || 'українська';
-  const shape = '{"title":"","subtitle":"","cover":"english photo prompt for the title slide","slides":[{"title":"","bullets":["","",""],"notes":"","image":"english photo prompt"}]}';
-  const ask = `Тема: ${topic}. Мова тексту: ${lang}. Рівно ${n} змістовних слайдів (без титульного й фінального). Пиши грамотною літературною українською, як у шкільному підручнику: лише перевірені прості факти, без вигаданих слів. Кожна теза — одне зрозуміле речення на 6–12 слів. Заголовки слайдів конкретні (2–5 слів). cover та image — короткі англійські описи реальних фото саме за темою (наприклад для теми «Сонячна система»: «the solar system planets orbiting the sun, space photo»). notes — 1–2 речення для доповідача. image — опис фото англійською без тексту на зображенні. Формат: ${shape}`;
-  const cfg = readAi();
-  if ((o.provider || cfg.provider) === 'gemini' && cfg.geminiKey) {
-    // try newer models first; skip ones that are missing for this key or temporarily overloaded
-    let lastMsg = '';
-    for (const model of ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash']) {
-      const r = await net.fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.geminiKey }, body: JSON.stringify({ contents: [{ parts: [{ text: ask }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.6 } }) });
+// Gemini models change often (old ones get switched off for new keys), so ask Google which ones this key has.
+// Fast "flash-lite" models go first: full "flash" models are often overloaded and can hang for a minute.
+let gemModelsP = null;
+function geminiModels(key) {
+  return gemModelsP ||= (async () => {
+    const ver = (n) => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1] || '0');
+    try {
+      const r = await net.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key }, signal: AbortSignal.timeout(15000) });
+      const j = await r.json();
+      const names = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''))
+        .filter(n => /^gemini-\d+(\.\d+)?-flash(-lite)?$/.test(n));
+      const lite = names.filter(n => n.endsWith('-lite')).sort((a, b) => ver(b) - ver(a));
+      const full = names.filter(n => !n.endsWith('-lite')).sort((a, b) => ver(b) - ver(a));
+      const list = [...lite.slice(0, 2), ...full.slice(0, 2)];
+      if (list.length) { LOG('gemini models', list.join(',')); return list; }
+    } catch (e) { LOG('gemini models failed', e.message); }
+    gemModelsP = null;
+    return ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+  })();
+}
+// one JSON request to Gemini, trying the models in order; throws a readable error
+async function geminiJson(key, body, timeout = 40000) {
+  let lastMsg = '';
+  for (const model of await geminiModels(key)) {
+    try {
+      const r = await net.fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeout) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
         lastMsg = j.error && j.error.message ? j.error.message : 'HTTP ' + r.status;
-        if (r.status === 400 || r.status === 401 || r.status === 403) throw new Error('Gemini: ключ не підходить (' + lastMsg + ')');
+        LOG('ai gemini', model, r.status, lastMsg.slice(0, 100));
+        if (r.status === 400 || r.status === 401 || r.status === 403) throw Object.assign(new Error('Gemini: ключ не підходить (' + lastMsg + ')'), { fatal: true });
         continue;
       }
-      const d = pickJson((j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join(''));
-      if (d && Array.isArray(d.slides) && d.slides.length) { LOG('ai:outline gemini', model); return d; }
-      lastMsg = 'неочікувана відповідь';
-    }
-    throw new Error('Gemini: ' + lastMsg);
+      const text = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+      if (text) { LOG('ai gemini ok', model); return text; }
+      lastMsg = 'порожня відповідь';
+    } catch (e) { if (e.fatal) throw e; lastMsg = e.name === 'TimeoutError' ? 'модель не відповіла вчасно' : e.message; LOG('ai gemini', model, lastMsg); }
+  }
+  throw new Error('Gemini: ' + lastMsg);
+}
+ipcMain.handle('ai:outline', async (_e, o) => {
+  const topic = String(o.topic || '').slice(0, 300).trim();
+  if (!topic) throw new Error('Вкажіть тему презентації');
+  const n = Math.min(15, Math.max(3, +o.count || 5));
+  const lang = o.lang || 'українська';
+  const req = String(o.requirements || '').slice(0, 800).trim();
+  const shape = '{"title":"","subtitle":"","cover":"english photo prompt for the title slide","slides":[{"title":"","bullets":["","",""],"notes":"","image":"english photo prompt"}]}';
+  const ask = `Тема: ${topic}. Мова тексту: ${lang}.${req ? ` Обов’язкові вимоги автора до презентації (виконай їх усі, вони важливіші за інші правила): ${req}.` : ''} Рівно ${n} змістовних слайдів (без титульного й фінального). Пиши грамотною літературною українською, як у шкільному підручнику: лише перевірені прості факти, без вигаданих слів. Кожна теза — одне зрозуміле речення на 6–12 слів. Заголовки слайдів конкретні (2–5 слів). cover та image — короткі англійські описи реальних фото саме за темою (наприклад для теми «Сонячна система»: «the solar system planets orbiting the sun, space photo»). notes — 1–2 речення для доповідача. image — опис фото англійською без тексту на зображенні. Формат: ${shape}`;
+  const cfg = readAi();
+  if ((o.provider || cfg.provider) === 'gemini' && cfg.geminiKey) {
+    const d = pickJson(await geminiJson(cfg.geminiKey, { contents: [{ parts: [{ text: ask }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.6 } }, 60000));
+    if (d && Array.isArray(d.slides) && d.slides.length) return d;
+    throw new Error('Gemini відповів не у форматі. Спробуйте ще раз.');
   }
   const sys = 'Reasoning: low. You are a presentation writer. Output ONLY one minified JSON object, no explanations, no markdown.';
   let lastErr = null;
@@ -359,7 +388,7 @@ ipcMain.handle('ai:outline', async (_e, o) => {
       let content = '';
       if (k < 3) {
         const body = { model: 'openai-fast', reasoning_effort: 'low', max_tokens: 3500, seed, messages: [{ role: 'system', content: sys }, { role: 'user', content: ask }] };
-        const r = await net.fetch('https://text.pollinations.ai/openai', { method: 'POST', headers: { ...UA, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        const r = await net.fetch('https://text.pollinations.ai/openai', { method: 'POST', headers: { ...UA, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) });
         if (r.status === 402 || r.status === 429 || r.status >= 500) { lastErr = new Error('Сервіс зайнятий (HTTP ' + r.status + ')'); await new Promise(res => setTimeout(res, 5000 * (k + 1))); continue; }
         const j = await r.json().catch(() => ({}));
         content = j.choices?.[0]?.message?.content || '';
@@ -378,6 +407,31 @@ ipcMain.handle('ai:outline', async (_e, o) => {
   throw lastErr || new Error('Не вдалося отримати текст');
 });
 
+// AI assistant chat: returns the model's raw text (the renderer parses the JSON reply)
+ipcMain.handle('ai:chat', async (_e, o) => {
+  const sys = String(o.system || '').slice(0, 20000);
+  const msgs = (Array.isArray(o.messages) ? o.messages : []).slice(-16).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 12000) }));
+  if (!msgs.length) throw new Error('Порожнє повідомлення');
+  const cfg = readAi();
+  if ((o.provider || cfg.provider) === 'gemini' && cfg.geminiKey) {
+    const text = await geminiJson(cfg.geminiKey, { systemInstruction: { parts: [{ text: sys }] }, contents: msgs.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })), generationConfig: { responseMimeType: 'application/json', temperature: 0.5 } });
+    return { text, provider: 'gemini' };
+  }
+  let lastErr = null;
+  for (let k = 0; k < 3; k++) {
+    try {
+      const body = { model: 'openai-fast', reasoning_effort: 'low', max_tokens: 3000, seed: Math.floor(Math.random() * 1e9), messages: [{ role: 'system', content: sys }, ...msgs] };
+      const r = await net.fetch('https://text.pollinations.ai/openai', { method: 'POST', headers: { ...UA, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(45000) });
+      if (r.status === 402 || r.status === 429 || r.status >= 500) { lastErr = new Error('Сервіс зайнятий (HTTP ' + r.status + ')'); await new Promise(res => setTimeout(res, 4000 * (k + 1))); continue; }
+      const j = await r.json().catch(() => ({}));
+      const text = j.choices?.[0]?.message?.content || '';
+      if (text) return { text, provider: 'free' };
+      lastErr = new Error('Порожня відповідь');
+    } catch (err) { lastErr = err.name === 'TimeoutError' ? new Error('ШІ не відповів вчасно') : err; }
+  }
+  throw lastErr || new Error('ШІ не відповів');
+});
+
 ipcMain.handle('ai:image', async (_e, o) => {
   const prompt = String(o.prompt || '').slice(0, 1500).trim();
   if (!prompt) throw new Error('Опишіть, що згенерувати');
@@ -387,19 +441,24 @@ ipcMain.handle('ai:image', async (_e, o) => {
     if (!cfg.geminiKey) throw new Error('Додайте свій ключ Gemini API у налаштуваннях генерації');
     const model = cfg.model || 'gemini-2.5-flash-image';
     const body = { contents: [{ parts: [{ text: `${prompt}. Aspect ratio ${o.ratio || '16:9'}. No text, no watermark.` }] }] };
-    const r = await net.fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.geminiKey }, body: JSON.stringify(body) });
+    const r = await net.fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.geminiKey }, body: JSON.stringify(body), signal: AbortSignal.timeout(90000) }).catch(e => ({ ok: false, status: 504, json: async () => ({ error: { message: e.message } }) }));
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error('Gemini: ' + (j.error && j.error.message ? j.error.message : 'HTTP ' + r.status));
-    const part = (j.candidates?.[0]?.content?.parts || []).find(p => p.inlineData || p.inline_data);
-    const d = part && (part.inlineData || part.inline_data);
-    if (!d) throw new Error('Gemini не повернув зображення — спробуйте інший опис');
-    return { data: `data:${d.mimeType || d.mime_type || 'image/png'};base64,${d.data}`, provider: 'gemini' };
+    const msg = j.error && j.error.message ? j.error.message : 'HTTP ' + r.status;
+    // free Gemini keys have no image quota (and models come and go): fall back to the free generator
+    if (!r.ok && (r.status === 429 || r.status === 404 || r.status >= 500 || /quota|billing|RESOURCE_EXHAUSTED|no longer available/i.test(msg))) LOG('ai:image gemini unavailable, using free generator', r.status);
+    else {
+      if (!r.ok) throw new Error('Gemini: ' + msg);
+      const part = (j.candidates?.[0]?.content?.parts || []).find(p => p.inlineData || p.inline_data);
+      const d = part && (part.inlineData || part.inline_data);
+      if (!d) throw new Error('Gemini не повернув зображення, спробуйте інший опис');
+      return { data: `data:${d.mimeType || d.mime_type || 'image/png'};base64,${d.data}`, provider: 'gemini' };
+    }
   }
   const en = await toEnglishPrompt(prompt);
   const [w, h] = ({ '16:9': [1280, 720], '1:1': [1024, 1024], '9:16': [720, 1280], '4:3': [1152, 864] })[o.ratio] || [1280, 720];
   const seed = Number.isFinite(o.seed) ? o.seed : Math.floor(Math.random() * 1e9);
   const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(en)}?width=${w}&height=${h}&seed=${seed}&nologo=true&model=flux`;
-  const r = await net.fetch(url, { headers: UA });
+  const r = await net.fetch(url, { headers: UA, signal: AbortSignal.timeout(90000) });
   if (!r.ok) throw new Error('Сервіс генерації зайнятий (HTTP ' + r.status + '). Спробуйте ще раз за хвилину.');
   const type = (r.headers.get('content-type') || '').split(';')[0];
   if (!type.startsWith('image/')) throw new Error('Сервіс повернув не зображення');

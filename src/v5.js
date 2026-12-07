@@ -82,8 +82,8 @@
         ? (e.data || []).map((d, i) => row(h('span', { class: 'hint', style: 'flex:1;align-self:center' }, d.l), numIn('Початок', d.s || 0, v => setEls(x => { x.data[i].s = v; }, 'gs' + i + e.id), { min: 0 })))
         : e.chart === 'waterfall'
           ? (e.data || []).map((d, i) => tglIn(`«${d.l}» — підсумок`, !!d.t, v => setEls(x => { x.data[i].t = v; }, null, 'canvas+props')))
-          : [h('p', { class: 'hint' }, 'Назва рядка — «Звідки → Куди», значення — розмір потоку. Наприклад: «Сайт → Реєстрація».')];
-      node.append(h('div', { class: 'field' }, h('label', {}, e.chart === 'gantt' ? 'Початок кожної задачі (тривалість — у «Даних»)' : e.chart === 'waterfall' ? 'Стовпці-підсумки' : 'Як вводити дані'), ...extra));
+          : [h('p', { class: 'hint' }, 'Назва рядка: «Звідки → Куди», значення: розмір потоку. Наприклад: «Сайт → Реєстрація».')];
+      node.append(h('div', { class: 'field' }, h('label', {}, e.chart === 'gantt' ? 'Початок кожної задачі (тривалість у «Даних»)' : e.chart === 'waterfall' ? 'Стовпці-підсумки' : 'Як вводити дані'), ...extra));
       if (e.chart === 'waterfall') node.append(row(fld('Зростання', colorIn(e.style.upColor || '#4ade80', v => setStyle('upColor', v))), fld('Спад', colorIn(e.style.downColor || '#f87171', v => setStyle('downColor', v)))));
     }
     return node;
@@ -120,7 +120,7 @@
   };
   function compSec(e) {
     if (!e.comp) return sec('Компонент',
-      h('p', { class: 'hint' }, 'Зробіть цей об’єкт компонентом — і зміни кольору, розміру чи стилю застосуються до всіх його копій на всіх слайдах.'),
+      h('p', { class: 'hint' }, 'Зробіть цей об’єкт компонентом, і зміни кольору, розміру чи стилю застосуються до всіх його копій на всіх слайдах.'),
       row(btn('Зробити компонентом', 'copy', () => setProp('comp', uid(), 'canvas+props'))));
     const n = compCopies(e.comp).length;
     return sec('Компонент · ' + n + (n === 1 ? ' копія' : ' копій'),
@@ -175,7 +175,7 @@
     }
     if (els.length < 2) return null;
     return sec('Авто-розкладка',
-      h('p', { class: 'hint' }, 'Складіть виділені об’єкти в стовпчик або рядок із рівними відступами — як Auto Layout у Figma.'),
+      h('p', { class: 'hint' }, 'Складіть виділені об’єкти в стовпчик або рядок із рівними відступами, як Auto Layout у Figma.'),
       row(btn('Стовпчиком', 'alL', () => makeAuto('v')), btn('Рядком', 'alC', () => makeAuto('h'))));
   }
   function makeAuto(dir) {
@@ -257,7 +257,7 @@
         row(fld('Кут 3', colorIn(m[2], v => setBg(b => { b.mesh = [...m]; b.mesh[2] = v; }, 'canvas'))), fld('Кут 4', colorIn(m[3], v => setBg(b => { b.mesh = [...m]; b.mesh[3] = v; }, 'canvas')))),
         fld('База', colorIn(bg.color, v => setBg(b => { b.color = v; }, 'canvas'))),
         tglIn('Плівкова зернистість', !!bg.grain, v => setBg(b => { b.grain = v; }, 'canvas')),
-        row(btn('Вимкнути mesh', 'x', () => setBg(b => { b.grad = 'radial'; })))] : h('p', { class: 'hint' }, 'Чотири кольорові плями в кутах слайда м’яко змішуються — сучасний «mesh»-фон. Додайте зернистість для фактури.')));
+        row(btn('Вимкнути mesh', 'x', () => setBg(b => { b.grad = 'radial'; })))] : h('p', { class: 'hint' }, 'Чотири кольорові плями в кутах слайда м’яко змішуються в «mesh»-фон. Додайте зернистість для фактури.')));
     return out;
   };
 
@@ -290,7 +290,7 @@
     const m = h('div', { class: 'modal-bg', onclick: (ev) => { if (ev.target === m) close(); } },
       h('div', { class: 'modal glass', style: 'width:min(520px,92vw)' },
         h('h2', {}, 'Замінити шрифт у всій презентації'),
-        h('p', { class: 'hint' }, 'Змінюються всі тексти, таблиці й діаграми на всіх слайдах — разом із вкладеними в групи.'),
+        h('p', { class: 'hint' }, 'Змінюються всі тексти, таблиці й діаграми на всіх слайдах, разом із вкладеними в групи.'),
         fld('Замінити', fromSel), fld('На', toSel),
         h('div', { class: 'row', style: 'margin-top:14px' }, h('div', { class: 'spacer' }), h('button', { class: 'btn', onclick: close }, 'Скасувати'),
           h('button', { class: 'btn-primary', onclick: () => {
@@ -387,7 +387,7 @@
     const m = h('div', { class: 'modal-bg', onclick: (ev) => { if (ev.target === m) close(); } },
       h('div', { class: 'modal glass', style: 'width:min(560px,92vw)' },
         h('h2', {}, 'Історія версій'),
-        h('p', { class: 'hint' }, 'Програма сама зберігає версію кожні 2 хвилини роботи (останні 40) — локально, без хмари. Відновлення не стирає поточну: вона теж зберігається в історії.'),
+        h('p', { class: 'hint' }, 'Програма сама зберігає версію кожні 2 хвилини роботи (останні 40), локально, без хмари. Відновлення не стирає поточну: вона теж зберігається в історії.'),
         h('div', { class: 'hlist' }, items.length ? items : h('p', { class: 'hint' }, 'Поки що немає збережених версій.')),
         h('div', { class: 'row', style: 'margin-top:14px' }, btn('Зберегти версію зараз', 'plus', async () => { await saveVersion('Збережено вручну'); close(); historyDialog(); }), h('div', { class: 'spacer' }), h('button', { class: 'btn', onclick: close }, 'Закрити'))));
     document.body.append(m);
@@ -401,7 +401,7 @@
       const html = await buildStandalone(true);
       const p = await api.exportPdfRaster({ html, name: P.title });
       busy(false);
-      if (p) toast('PDF збережено — градієнти й тіні точно як на екрані.', { label: 'Показати файл', fn: () => api.showItem(p) });
+      if (p) toast('PDF збережено. Градієнти й тіні такі самі, як на екрані.', { label: 'Показати файл', fn: () => api.showItem(p) });
     } catch (e) { busy(false); toast('Помилка експорту: ' + e.message); }
   }
   const _menuExport = ACTIONS['menu-export'];

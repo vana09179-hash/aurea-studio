@@ -28,7 +28,7 @@ const IC = {
   hash: '<path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
-  sparkles: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  sparkles: '<circle cx="15" cy="12" r="5"/><path d="M2 9h6M3 12h5M2 15h6"/>',
   export: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
   play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
   chev: '<path d="m6 9 6 6 6-6"/>',
@@ -68,7 +68,7 @@ const IC = {
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   monitor: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/>'
 };
-const svgI = (n, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${IC[n] || ''}</svg>`;
+const svgI = (n, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" ${extra}>${IC[n] || ''}</svg>`;
 const icon = (n) => { const t = document.createElement('template'); t.innerHTML = svgI(n); return t.content.firstChild; };
 function hydrateIcons(root = document) { $$('svg[data-i]', root).forEach(s => { s.outerHTML = svgI(s.dataset.i); }); }
 
@@ -250,7 +250,7 @@ async function renderStart() {
   const st = $('#start');
   const rec = api.recovery ? await api.recovery() : null;
   // after a crash go straight back into the autosaved work
-  if (crashed && rec && rec.data) { openData(rec.data, null); setTimeout(() => toast('Програма перезапустилася після збою — вашу роботу відновлено з автозбереження.'), 600); return; }
+  if (crashed && rec && rec.data) { openData(rec.data, null); setTimeout(() => toast('Програма перезапустилася після збою. Вашу роботу відновлено з автозбереження.'), 600); return; }
   const recent = api.recent ? await api.recent() : [];
   const grid = h('div', { class: 'tgrid' });
   TPL.list.forEach((t, i) => {
@@ -268,24 +268,24 @@ async function renderStart() {
   if (rec && rec.data) {
     let title = 'Остання робота';
     try { title = JSON.parse(rec.data).title || title; } catch { }
-    recBlock = h('div', { class: 'ritem glass', onclick: () => openData(rec.data, null) }, h('span', { class: 'ic', style: 'background:rgba(155,92,246,.14);color:#9b5cf6' }, icon('restore')),
+    recBlock = h('div', { class: 'ritem glass', onclick: () => openData(rec.data, null) }, h('span', { class: 'ic' }, icon('restore')),
       h('div', {}, h('b', {}, 'Продовжити: ' + title), h('small', { style: 'direction:ltr' }, 'Автозбереження · ' + new Date(rec.time).toLocaleString('uk-UA'))));
   }
   const recentList = recent.map(r => h('div', { class: 'ritem glass', onclick: () => openPath(r.path), title: r.path },
     h('span', { class: 'ic' + (isHtml(r.path) ? ' html' : '') }, icon(isHtml(r.path) ? 'code' : 'file')), h('div', {}, h('b', {}, r.title || r.path.split(/[\\/]/).pop()), h('small', {}, r.path))));
   st.replaceChildren(h('div', { class: 'start-inner' },
     h('div', { class: 'hero' },
-      h('div', {}, h('h1', {}, 'Aurea Studio'), h('p', {}, 'Створюйте анімовані презентації з ефектом «вау»: morph-переходи, лічильники, shine і поява по черзі — у кілька кліків.')),
+      h('div', {}, h('h1', {}, 'Aurea Studio'), h('p', {}, 'Редактор презентацій з анімацією та morph-переходами. Почніть із шаблону, з чистого аркуша або відкрийте свій файл.')),
       h('div', { class: 'acts' },
         h('button', { class: 'btn', onclick: () => openFile() }, icon('folder'), 'Відкрити…'),
         h('button', { class: 'btn', onclick: () => openHtmlFile(), title: 'Переглянути й показати готову HTML-презентацію' }, icon('code'), 'Відкрити HTML-презентацію'),
         h('button', { class: 'btn', onclick: () => openPptxFile(), title: 'Імпорт файлу .pptx' }, icon('slides'), 'Імпорт .pptx'),
-        h('button', { class: 'btn ai-cta', onclick: () => aiDeckDialog(), title: 'ШІ складе план, тексти й картинки' }, icon('sparkle2'), 'Презентація з ШІ'),
+        h('button', { class: 'btn ai-cta', onclick: () => aiDeckDialog(), title: 'План, тексти й зображення за темою' }, 'Презентація з ШІ'),
         h('button', { class: 'btn-primary', onclick: () => createFromTemplate(TPL.list.find(t => t.id === 'blank')) }, icon('plus'), 'Нова презентація'))),
     (recBlock || recent.length) ? h('div', {}, h('div', { class: 'shead' }, h('h3', {}, 'Продовжити роботу')), h('div', { class: 'recent' }, recBlock, ...recentList)) : null,
-    h('div', { class: 'shead' }, h('h3', {}, 'Галерея шаблонів'), h('span', { style: 'color:var(--mu);font-size:12px' }, 'Наведіть курсор — побачите анімацію')),
+    h('div', { class: 'shead' }, h('h3', {}, 'Галерея шаблонів'), h('span', { style: 'color:var(--mu);font-size:12px' }, 'Наведіть курсор, щоб побачити анімацію')),
     grid,
-    h('div', { class: 'foot-note' }, 'Зображення в шаблонах — картини з Wikimedia Commons у суспільному надбанні. Для власних слайдів беріть фото з вільною ліцензією (Wikimedia Commons, Unsplash, Pexels) і вказуйте автора.')
+    h('div', { class: 'foot-note' }, 'Зображення в шаблонах: картини з Wikimedia Commons у суспільному надбанні. Для власних слайдів беріть фото з вільною ліцензією (Wikimedia Commons, Unsplash, Pexels) і вказуйте автора.')
   ));
 }
 
@@ -355,7 +355,7 @@ const TR_NAMES = { none: 'Без переходу', fade: 'Fade', morph: 'Morph'
 function stripItem(s, i) {
   const animN = s.elements.filter(e => e.anim && e.anim.type !== 'none').length;
   const tw = h('div', { class: 'tw' }, Aurea.thumb(s, P, 184),
-    h('div', { class: 'badge' }, s.transition === 'morph' ? h('span', {}, '⟿ Morph') : null, animN ? h('span', {}, '✦ ' + animN) : null));
+    h('div', { class: 'badge' }, s.transition === 'morph' ? h('span', {}, 'Morph') : null, animN ? h('span', { title: 'Анімованих елементів' }, animN + ' анім.') : null));
   const it = h('div', { class: 'sitem' + (i === cur ? ' cur' : '') + (s.skip ? ' skip' : ''), draggable: 'true', 'data-i': i }, h('div', { class: 'num' }, i + 1), tw);
   it.addEventListener('click', () => gotoSlide(i));
   it.addEventListener('dblclick', () => startShow(i));
@@ -448,7 +448,7 @@ function dupSlide() {
   P.slides.splice(cur + 1, 0, s);
   cur++; sel = [];
   changed('all');
-  toast('Слайд продубльовано з morph-переходом — пересуньте або змініть елементи, і вони плавно перетечуть');
+  toast('Слайд продубльовано з morph-переходом. Пересуньте або змініть елементи, і вони плавно перетечуть');
 }
 function delSlide(i = cur) {
   if (P.slides.length <= 1) return toast('Має залишитися хоча б один слайд');
@@ -592,6 +592,11 @@ function startResize(e0, hk) {
   const sy = hk.includes('s') ? 1 : hk.includes('n') ? -1 : 0;
   const rad = o.rot * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
   const keepAR = el.type === 'image' && sx && sy;
+  const others = slideCur().elements.filter(e => e.id !== el.id && !e.hidden && !(e.w >= W * .95 && e.h >= H * .95));
+  // snap the dragged edges to slide edges/centre and to other elements (unrotated elements only)
+  const lines = (axis) => { const L = axis === 'x' ? [0, W / 2, W] : [0, H / 2, H]; for (const ob of others.map(e => bbox([e]))) axis === 'x' ? L.push(ob.x, ob.x + ob.w / 2, ob.x + ob.w) : L.push(ob.y, ob.y + ob.h / 2, ob.y + ob.h); return L; };
+  const LX = lines('x'), LY = lines('y');
+  const near = (v, L) => { let best = null; for (const l of L) if (Math.abs(l - v) <= 7 / scale && (best == null || Math.abs(l - v) < Math.abs(best - v))) best = l; return best; };
   drag((ev) => {
     if (!moved) { ck(); moved = true; }
     const p = toStage(ev);
@@ -610,6 +615,18 @@ function startResize(e0, hk) {
       el.w = Math.round(nw); el.h = Math.round(nh);
       el.x = Math.round(cx - nw / 2); el.y = Math.round(cy - nh / 2);
     }
+    let guides = [];
+    if (snapOn && !ev.ctrlKey && !ev.altKey && !o.rot) {
+      const ar = o.w / o.h, lockAR = (keepAR !== ev.shiftKey) && sx && sy;
+      if (sx) { const edge = sx > 0 ? el.x + el.w : el.x, l = near(edge, LX); if (l != null) { if (sx > 0) el.w = Math.max(8, Math.round(l - el.x)); else { el.w = Math.max(8, Math.round(el.x + el.w - l)); el.x = Math.round(l); } guides.push({ axis: 'x', pos: l }); } }
+      if (sy && !(lockAR && guides.length)) { const edge = sy > 0 ? el.y + el.h : el.y, l = near(edge, LY); if (l != null) { if (sy > 0) el.h = Math.max(8, Math.round(l - el.y)); else { el.h = Math.max(8, Math.round(el.y + el.h - l)); el.y = Math.round(l); } guides.push({ axis: 'y', pos: l }); } }
+      if (lockAR && guides.length) {
+        // keep the picture's proportions: derive the other side from the snapped one, anchored at the opposite corner
+        const ax = sx > 0 ? o.x : o.x + o.w, ay = sy > 0 ? o.y : o.y + o.h;
+        if (guides[0].axis === 'x') { el.h = Math.round(el.w / ar); } else { el.w = Math.round(el.h * ar); }
+        el.x = sx > 0 ? ax : ax - el.w; el.y = sy > 0 ? ay : ay - el.h;
+      }
+    }
     if (el.type === 'shape' || el.type === 'line' || (el.type === 'image' && el.style.mask === 'arch')) {
       const n = nodeOf(el.id);
       if (n) { const nn = Aurea.renderElement(el, P, { mode: 'edit' }); nn.style.zIndex = n.style.zIndex; n.replaceWith(nn); }
@@ -617,9 +634,9 @@ function startResize(e0, hk) {
       const n = nodeOf(el.id);
       if (n) Object.assign(n.style, { left: el.x + 'px', top: el.y + 'px', width: el.w + 'px', height: el.h + 'px' });
     }
-    renderOverlay([], { x: el.x + el.w / 2, y: el.y + el.h, text: `${el.w} × ${el.h}` });
+    renderOverlay(guides, { x: el.x + el.w / 2, y: el.y + el.h, text: `${el.w} × ${el.h}` });
     syncGeomFields();
-  }, () => { if (moved) changed('canvas'); });
+  }, () => { if (moved) { renderOverlay(); changed('canvas'); } });
 }
 
 function startMarquee(e0, additive) {
@@ -955,7 +972,7 @@ function previewAnims(ids) {
     maxT = Math.max(maxT, off + (el.anim.delay || 0) + (el.anim.dur || 900) * 1.6);
     clickT = Math.max(clickT, off);
   }
-  if (!list.length) toast('На цьому слайді немає анімацій — оберіть елемент і вкладку «Анімація»');
+  if (!list.length) toast('На цьому слайді немає анімацій. Оберіть елемент і вкладку «Анімація»');
   previewTimer = setTimeout(() => { $('#work').classList.remove('previewing'); }, Math.min(6000, maxT + 400));
 }
 
@@ -1174,20 +1191,20 @@ function animTab() {
       h('button', { class: 'btn block', style: 'margin-top:6px', onclick: () => previewAnims([...sel]) }, icon('play'), 'Переглянути'),
       h('p', { class: 'hint' }, {
         counter: 'Лічильник рахує від 0 до числа в тексті й зберігає формат: «1 500+», «37%», «99,9».',
-        stagger: 'Слова з\'являються одне за одним з розмиттям — ідеально для заголовків і цитат.',
+        stagger: 'Слова з\'являються одне за одним з розмиттям. Підходить для заголовків і цитат.',
         draw: 'Лінії та контури «малюються», а текст і фото відкриваються шторкою.',
-        shine: 'По тексту пробігає світловий відблиск. Найкраще — на великих заголовках.',
+        shine: 'По тексту пробігає світловий відблиск. Найкраще виглядає на великих заголовках.',
         kenburns: 'Повільний кінематографічний наїзд камери на фото.',
-        float: 'Елемент м\'яко ширяє — гарно для фонових форм і сяйва.',
+        float: 'Елемент м\'яко ширяє. Підходить для фонових форм і сяйва.',
         letters: 'Кожна буква вистрибує окремо з легким поворотом.',
         maskUp: 'Слова піднімаються з-під невидимої лінії, як у кінотитрах.',
         typewriter: 'Текст друкується посимвольно з курсором. Тривалість задає швидкість.',
         highlight: 'Під текстом «проводиться» кольоровий маркер.',
         grow: 'Стовпці діаграми виростають, а числа рахуються від нуля.',
         pulse: 'Елемент м\'яко пульсує, привертаючи увагу.', glow: 'Навколо елемента дихає світло.',
-        wiggle: 'Періодичне похитування — для кнопок і акцентів.', spin: 'Безперервне повільне обертання.',
+        wiggle: 'Періодичне похитування для кнопок і акцентів.', spin: 'Безперервне повільне обертання.',
         flipIn: 'Перевертається з глибини, як картка.', bounceIn: 'Вистрибує з пружним відскоком.',
-        glitch: 'Цифровий глітч з RGB-зсувом — для технологічних тем.', flicker: 'Мерехтить, як неонова вивіска, і загоряється.',
+        glitch: 'Цифровий глітч з RGB-зсувом для технологічних тем.', flicker: 'Мерехтить, як неонова вивіска, і загоряється.',
         swing: 'Розгойдується на завісі зверху.', scatter: 'Букви злітаються з різних боків і складаються в слово.',
         wave: 'Букви безперервно біжать хвилею.', elastic: 'Пружно розтягується, як гумка.', spotlight: 'Проявляється з кола світла, як у прожекторі.',
         heartbeat: 'Б’ється, як серце.', hue: 'Кольори плавно переливаються веселкою.'
@@ -1216,7 +1233,7 @@ function slideTab() {
   const s = slideCur(), bg = s.bg;
   const setBg = (k, v, scope = 'canvas') => { ck('bg:' + k + s.id); bg[k] = v; changed(scope); };
   const trs = ['none', 'fade', 'morph', 'slide', 'push', 'zoom', 'blur', 'circle', 'curtain', 'flip', 'doors', 'dip', 'swirl'];
-  const nt = h('textarea', { class: 'inp', placeholder: 'Нотатки доповідача — їх видно лише в панелі доповідача' }); nt.value = s.notes || '';
+  const nt = h('textarea', { class: 'inp', placeholder: 'Нотатки доповідача видно лише в панелі доповідача' }); nt.value = s.notes || '';
   nt.addEventListener('input', () => { ck('notes' + s.id); s.notes = nt.value; dirty = true; scheduleSave(); });
   return [
     sec('Тло слайда',
@@ -1547,7 +1564,7 @@ $('#docTitle').addEventListener('input', (e) => { ck('title'); P.title = e.targe
 
 function showKeys() {
   const K = [['Скасувати / Повторити', 'Ctrl+Z / Ctrl+Y'], ['Зберегти / Зберегти як', 'Ctrl+S / Ctrl+Shift+S'], ['Відкрити', 'Ctrl+O'], ['Новий слайд', 'Ctrl+M'], ['Дублювати слайд (morph)', 'Ctrl+Shift+D'],
-    ['Показ з початку / з поточного', 'F5 / Shift+F5'], ['Панель доповідача', 'Alt+F5, у показі — P'], ['Копіювати / Вставити / Вирізати', 'Ctrl+C / V / X'], ['Дублювати елемент', 'Ctrl+D'], ['Видалити', 'Delete'],
+    ['Показ з початку / з поточного', 'F5 / Shift+F5'], ['Панель доповідача', 'Alt+F5, у показі P'], ['Копіювати / Вставити / Вирізати', 'Ctrl+C / V / X'], ['Дублювати елемент', 'Ctrl+D'], ['Видалити', 'Delete'],
     ['Зсув на 1 / 10 px', '← → ↑ ↓ / + Shift'], ['Виділити все', 'Ctrl+A'], ['Шар вище / нижче', 'Ctrl+] / Ctrl+['], ['Редагувати текст', 'Enter / подвійний клік'], ['Текст / Лінія / Зображення', 'T / L / I'],
     ['Прямокутник / Еліпс', 'R / O'], ['Слайд вгору / вниз', 'PageUp / PageDown'], ['Без прилипання', 'тримайте Alt'], ['Пропорційно', 'тримайте Shift'], ['Масштаб', 'Ctrl + коліщатко'],
     ['У показі: далі / назад', '→ Space / ←'], ['У показі: чорний екран', 'B'], ['У показі: лазер / перо / стерти', 'L / D / E'], ['Огляд слайдів', 'G'], ['Пошук фото', 'Shift+I'], ['Вийти з показу', 'Esc']];
@@ -1623,7 +1640,7 @@ addEventListener('beforeunload', () => { if (P && api.autosave) api.autosave(ser
 
 // ================= DEMO (automated screenshots) =================
 window.__demo = {
-  steps: () => ['02-editor-museum', '03-animation-tab', '04-icon-menu', '05-show-title', '06-show-morph-mid', '07-show-slide2', '08-presenter', '09-cosmos-editor', '10-show-cosmos-chart', '11-slide-tab', '12-export', '19-image-library', '20-image-search', '21-overview', '22-quickbar-chart', '23-dark-editor', '24-dark-anim', '25-dark-start', '26-light-start', '27-layers', '28-format', '29-palette', '30-pptx-dialog', '31-find', '32-notes', '33-pptx-roundtrip', '34-keys', '35-start-gallery', '36-redpitch', '37-dusk-show', '38-editorial', '39-nightgallery-show', '40-ai-dialog', '41-ai-deck', '42-ai-deck-show', '43-table', '44-waterfall', '45-gantt', '46-sankey', '47-bezier', '48-mesh', '49-auto-comp', '50-history', '51-v5-pptx', '52-clean-pdf'],
+  steps: () => ['02-editor-museum', '03-animation-tab', '04-icon-menu', '05-show-title', '06-show-morph-mid', '07-show-slide2', '08-presenter', '09-cosmos-editor', '10-show-cosmos-chart', '11-slide-tab', '12-export', '19-image-library', '20-image-search', '21-overview', '22-quickbar-chart', '23-dark-editor', '24-dark-anim', '25-dark-start', '26-light-start', '27-layers', '28-format', '29-palette', '30-pptx-dialog', '31-find', '32-notes', '33-pptx-roundtrip', '34-keys', '35-start-gallery', '36-redpitch', '37-dusk-show', '38-editorial', '39-nightgallery-show', '40-ai-dialog', '41-ai-deck', '42-ai-deck-show', '43-table', '44-waterfall', '45-gantt', '46-sankey', '47-bezier', '48-mesh', '49-auto-comp', '50-history', '51-v5-pptx', '52-clean-pdf', '53-ai-actions', '54-ai-chat'],
   async run(step) {
     const T = (id) => TPL.list.find(t => t.id === id);
     const pick = (fn) => { const e = slideCur().elements.find(fn); sel = e ? [e.id] : []; renderOverlay(); renderProps(); };
@@ -1673,6 +1690,22 @@ window.__demo = {
       case '47-bezier': { gotoSlide(0); const t = slideCur().elements.find(x => x.type === 'text' && x.anim && x.anim.type !== 'none'); sel = t ? [t.id] : []; renderOverlay(); tab = 'anim'; renderProps(); setAnim('ease', 'custom'); setAnim('bez', [.34, 1.56, .64, 1], 'canvas+props'); setTimeout(() => { const b = document.querySelector('.bez'); b?.scrollIntoView({ block: 'center' }); console.warn('BEZ-EDITOR', !!b, document.querySelector('.bez-lab')?.textContent); }, 300); return 1500; }
       case '48-mesh': { sel = []; renderOverlay(); tab = 'slide'; const b = slideCur().bg; ck(); b.grad = 'mesh'; b.mesh = ['#7b6cff', '#e46fc4', '#22d3ee', '#ff9f8a']; b.color = '#0b0820'; changed('all'); return 1400; }
       case '49-auto-comp': { let ts = slideCur().elements.filter(x => x.type === 'text').slice(0, 3); if (ts.length < 2) { addText(); addText(); ts = slideCur().elements.filter(x => x.type === 'text').slice(0, 3); } sel = ts.map(x => x.id); window.__v5.makeAuto('v'); sel = [ts[0].id]; setProp('comp', uid(), 'canvas+props'); tab = 'design'; renderProps(); $('#pbody').scrollTop = 99999; return 1400; }
+      case '53-ai-actions': {
+        $('.modal-bg')?.remove(); applyTheme('dark');
+        loadProject(TPL.list.find(t => t.id === 'saas').make(), null);
+        const n0 = P.slides.length, t0 = P.slides[0].elements.find(e => e.type === 'text');
+        const done = window.__ai.applyActions([
+          { do: 'edit_text', slide: 1, id: t0.id, text: 'Змінено асистентом' },
+          { do: 'add_slide', after: 1, title: 'Висновки', bullets: ['Перша думка', 'Друга думка', 'Третя думка'] },
+          { do: 'background', slide: 2, color: '#101826', color2: '#1d2b4a' },
+          { do: 'notes', slide: 2, text: 'Підсумуйте головне.' },
+          { do: 'goto', slide: 2 }]);
+        if (P.slides.length !== n0 + 1 || P.slides[0].elements.find(e => e.id === t0.id).content !== 'Змінено асистентом' || done.length < 4) window.__errors.push('ai actions failed: ' + JSON.stringify(done));
+        undo(); if (P.slides.length !== n0) window.__errors.push('ai actions undo failed');
+        redo();
+        return 900;
+      }
+      case '54-ai-chat': await window.__ai.toggleChat(true); return 900;
       case '50-history': await window.__v5.saveVersion('Тест'); await window.__v5.historyDialog(); return 1200;
       case '51-v5-pptx': { $('.modal-bg')?.remove(); const buf = await buildPptx({ transitions: true, anims: true }); busy(false); await api.debugWriteB64?.({ name: 'export-v5.pptx', b64: ab2b64(buf) }); startShow(3, false, true); return 2600; }
       case '52-clean-pdf': { endShow(); const p = await api.exportPdfRaster({ html: await buildStandalone(true), name: 'test' }); console.warn('CLEAN-PDF', p); return 600; }
@@ -1695,7 +1728,7 @@ window.__demo = {
 
 // ================= V2: motion, quick bar, icons, charts, image search, overview, show tools =================
 Object.assign(IC, {
-  sparkle2: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>',
+  sparkle2: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   hashgrid: '<path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
@@ -1816,7 +1849,7 @@ function chartSec(e) {
     fld('Шрифт', selIn(FONTS.map(f => ({ v: f, l: f })), s.font || 'Inter', v => setStyle('font', v), v => `font-family:'${v}'`)),
     row(fld('Розмір підписів', rangeIn(s.size || 26, 12, 60, 1, v => setStyle('size', v))), h('div')),
     fld('Колір тексту', colorIn(s.color || '#ffffff', v => setStyle('color', v))),
-    h('p', { class: 'hint' }, 'Анімація «Ріст» вирощує стовпці й рахує значення. Колір кожного рядка — квадратик зліва.')
+    h('p', { class: 'hint' }, 'Анімація «Ріст» вирощує стовпці й рахує значення. Колір кожного рядка задає квадратик зліва.')
   );
 }
 
@@ -1931,7 +1964,7 @@ function imageSearch(pt) {
   const tabsEl = h('div', { class: 'imtabs' });
   const trans = h('div', { class: 'imtrans' });
   const credit = tglIn('Підпис з автором і ліцензією', imAddCredit, v => { imAddCredit = v; });
-  const best = tglIn('✦ Лише найкращі', imBest, v => { imBest = v; run(); });
+  const best = tglIn('Лише найкращі', imBest, v => { imBest = v; run(); });
   credit.style.margin = '0';
   let page = 0, results = [], loading = false;
   const close = () => { m.remove(); if (viewerOpen) api.htmlHide?.(false); };
@@ -1989,12 +2022,12 @@ function imageSearch(pt) {
   [['commons', 'Wikimedia Commons'], ['openverse', 'Openverse (CC)'], ['lib', 'Бібліотека шедеврів']].forEach(([s, l]) => tabsEl.append(h('button', { 'data-s': s, onclick: () => setTab(s) }, l)));
   q.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { if (imSource === 'lib') setTab('commons'); else run(); } if (e.key === 'Escape') close(); });
   const chips = h('div', { class: 'imchips' }, TOPICS.map(t => h('button', { onclick: () => { q.value = t; if (imSource === 'lib') setTab('commons'); else run(); } }, t)));
-  const pinBtn = h('button', { class: 'pin-btn', title: 'Відкрити Pinterest з цією темою в окремому вікні — для натхнення', onclick: () => api.openPinterest?.(q.value.trim() || 'aesthetic presentation') },
-    h('span', { html: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.6 19.3c-.1-.8-.2-2 0-2.9l1.3-5.4s-.3-.7-.3-1.6c0-1.5.9-2.6 2-2.6.9 0 1.4.7 1.4 1.5 0 .9-.6 2.3-.9 3.6-.3 1.1.5 2 1.6 2 1.9 0 3.3-2 3.3-4.9 0-2.5-1.8-4.3-4.4-4.3-3 0-4.8 2.3-4.8 4.6 0 .9.3 1.9.8 2.4.1.1.1.2.1.3l-.3 1.2c0 .2-.2.3-.4.2-1.4-.6-2.2-2.6-2.2-4.2 0-3.4 2.5-6.6 7.2-6.6 3.8 0 6.7 2.7 6.7 6.3 0 3.8-2.4 6.8-5.7 6.8-1.1 0-2.2-.6-2.5-1.3l-.7 2.6c-.2 1-.9 2.2-1.4 2.9A10 10 0 1 0 12 2z"/></svg>' }), 'Pinterest — натхнення');
+  const pinBtn = h('button', { class: 'pin-btn', title: 'Відкрити Pinterest з цією темою в окремому вікні для натхнення', onclick: () => api.openPinterest?.(q.value.trim() || 'aesthetic presentation') },
+    h('span', { html: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.6 19.3c-.1-.8-.2-2 0-2.9l1.3-5.4s-.3-.7-.3-1.6c0-1.5.9-2.6 2-2.6.9 0 1.4.7 1.4 1.5 0 .9-.6 2.3-.9 3.6-.3 1.1.5 2 1.6 2 1.9 0 3.3-2 3.3-4.9 0-2.5-1.8-4.3-4.4-4.3-3 0-4.8 2.3-4.8 4.6 0 .9.3 1.9.8 2.4.1.1.1.2.1.3l-.3 1.2c0 .2-.2.3-.4.2-1.4-.6-2.2-2.6-2.2-4.2 0-3.4 2.5-6.6 7.2-6.6 3.8 0 6.7 2.7 6.7 6.3 0 3.8-2.4 6.8-5.7 6.8-1.1 0-2.2-.6-2.5-1.3l-.7 2.6c-.2 1-.9 2.2-1.4 2.9A10 10 0 1 0 12 2z"/></svg>' }), 'Натхнення з Pinterest');
   const m = h('div', { class: 'modal-bg', onclick: (e) => { if (e.target === m) close(); } },
     h('div', { class: 'modal glass imodal' },
       h('div', { class: 'imhead' }, h('h2', {}, 'Красиві зображення для слайдів'),
-        h('p', {}, 'Wikimedia Commons і Openverse — тут лише зображення, які дозволено використовувати; автор і ліцензія підставляються в підпис. Pinterest відкривається окремо — для натхнення: побачили ідею → шукайте схожу тут.'),
+        h('p', {}, 'Wikimedia Commons і Openverse: тут лише зображення, які дозволено використовувати; автор і ліцензія підставляються в підпис. Pinterest відкривається окремо — для натхнення: побачили ідею → шукайте схожу тут.'),
         h('div', { class: 'imsearch' }, q, h('button', { class: 'btn-primary', onclick: () => { if (imSource === 'lib') setTab('commons'); else run(); } }, icon('globe'), 'Шукати')),
         chips, trans,
         h('div', { class: 'imtools' }, tabsEl, h('div', { class: 'spacer' }), best, pinBtn)),
@@ -2048,7 +2081,7 @@ function togglePen() {
   }
   penCanvas.width = innerWidth * devicePixelRatio; penCanvas.height = innerHeight * devicePixelRatio;
   penCanvas.style.width = '100%'; penCanvas.style.height = '100%';
-  showTip(penOn ? 'Перо: малюйте мишею · E — стерти · D — вимкнути' : 'Перо вимкнено');
+  showTip(penOn ? 'Перо: малюйте мишею · E стерти · D вимкнути' : 'Перо вимкнено');
 }
 function clearPen() { if (penCanvas) penCanvas.getContext('2d').clearRect(0, 0, penCanvas.width, penCanvas.height); }
 showEl.addEventListener('mousemove', (e) => { const l = $('.laser', showEl); if (l && laserOn) { l.style.left = e.clientX + 'px'; l.style.top = e.clientY + 'px'; } });
@@ -2073,7 +2106,7 @@ const FXS = [['none', 'Немає'], ['particles', 'Частинки'], ['stars'
 Object.assign(ACTIONS, {
   'menu-image': (b) => menuAt(b, [
     { label: 'З комп’ютера…', icon: 'folder', kbd: 'I', fn: () => pickImage() },
-    { label: 'Згенерувати зображення ШІ…', icon: 'sparkle2', kbd: 'Ctrl+Shift+I', fn: () => aiDialog() },
+    { label: 'Згенерувати зображення ШІ…', icon: 'image', kbd: 'Ctrl+Shift+I', fn: () => aiDialog() },
     { label: 'Пошук фото з вільною ліцензією…', icon: 'globe', kbd: 'Shift+I', fn: () => imageSearch() },
     { label: 'Бібліотека шедеврів', icon: 'library', fn: () => { imSource = 'lib'; imageSearch(); } }]),
   'menu-icon': (b) => iconMenu(b),
@@ -2151,7 +2184,7 @@ let fmtClip = null, painterArmed = false;
 function copyFormat() {
   const e = selected()[0]; if (!e) return;
   fmtClip = { type: e.type, style: clone(e.style || {}), fx: clone(e.fx || {}), opacity: e.opacity, anim: clone(e.anim || {}) };
-  toast('Формат скопійовано — Ctrl+Shift+V, щоб застосувати');
+  toast('Формат скопійовано. Ctrl+Shift+V, щоб застосувати');
 }
 function applyFormatTo(els) {
   if (!fmtClip || !els.length) return false;
@@ -2170,7 +2203,7 @@ function pasteFormat() { if (!fmtClip) return toast('Спершу скопіюй
 function armPainter() {
   if (!selected().length) return toast('Виділіть об’єкт-зразок, потім натисніть пензлик');
   copyFormat(); painterArmed = true; document.body.classList.add('painting');
-  toast('Пензлик формату: клацніть по об’єкту, щоб застосувати. Esc — скасувати');
+  toast('Пензлик формату: клацніть по об’єкту, щоб застосувати. Esc скасовує');
 }
 
 // ---------- shape format (shadow / glow / blur) ----------
@@ -2197,7 +2230,7 @@ function layersTab() {
   let dragFrom = null;
   [...els].reverse().forEach((e, ri) => {
     const i = els.length - 1 - ri;
-    const nameEl = h('span', { class: 'lname', title: 'Подвійний клік — перейменувати' }, elName(e));
+    const nameEl = h('span', { class: 'lname', title: 'Подвійний клік, щоб перейменувати' }, elName(e));
     const rowEl = h('div', { class: 'lrow' + (sel.includes(e.id) ? ' on' : '') + (e.hidden ? ' off' : ''), draggable: 'true' },
       h('span', { class: 'lgrip' }, icon('drag')),
       h('span', { class: 'ltype' }, icon({ text: 'text', shape: 'shapes', image: 'image', line: 'line', icon: 'sparkle2', chart: 'chart' }[e.type] || 'shapes')),
@@ -2206,7 +2239,7 @@ function layersTab() {
       h('button', { class: 'lbtn', title: e.hidden ? 'Показати' : 'Приховати', onclick: (ev) => { ev.stopPropagation(); ck(); e.hidden = !e.hidden; changed('canvas+props'); } }, icon(e.hidden ? 'eyeoff' : 'eye')),
       h('button', { class: 'lbtn' + (e.locked ? ' act' : ''), title: e.locked ? 'Розблокувати' : 'Заблокувати', onclick: (ev) => { ev.stopPropagation(); ck(); e.locked = !e.locked; if (e.locked) sel = sel.filter(x => x !== e.id); changed('canvas+props'); } }, icon(e.locked ? 'lock' : 'unlock')));
     rowEl.addEventListener('click', (ev) => {
-      if (e.locked) return toast('Об’єкт заблоковано — розблокуйте замком');
+      if (e.locked) return toast('Об’єкт заблоковано. Розблокуйте замком');
       sel = ev.shiftKey || ev.ctrlKey ? (sel.includes(e.id) ? sel.filter(x => x !== e.id) : [...sel, e.id]) : [e.id];
       renderOverlay(); renderProps();
     });
@@ -2232,7 +2265,7 @@ function layersTab() {
     row(btn(allHidden ? 'Показати' : 'Сховати', allHidden ? 'eye' : 'eyeoff', () => { ck(); els.forEach(e => { e.hidden = !allHidden; }); changed('canvas+props'); }),
       btn('Група', 'group', groupSel), btn('Розгруп.', 'ungroup', ungroupSel)),
     els.length ? list : h('div', { class: 'empty-sel' }, 'На слайді ще немає об’єктів'),
-    h('p', { class: 'hint' }, 'Верхній рядок — передній план. Перетягуйте рядки, щоб змінити порядок шарів. Подвійний клік по назві — перейменувати.'))];
+    h('p', { class: 'hint' }, 'Верхній рядок на передньому плані. Перетягуйте рядки, щоб змінити порядок шарів. Подвійний клік по назві, щоб перейменувати.'))];
 }
 
 // ---------- animation pane ----------
@@ -2264,7 +2297,7 @@ function animPaneSec() {
   }));
   return sec('Панель анімацій · порядок', list,
     row(btn('Відтворити все', 'play', () => previewAnims()), btn('По черзі', 'wand', autoSequence)),
-    h('p', { class: 'hint' }, 'Перетягніть рядок, щоб змінити порядок — затримки перерахуються автоматично. 🖱 — запуск за кліком.'));
+    h('p', { class: 'hint' }, 'Перетягніть рядок, щоб змінити порядок; затримки перерахуються автоматично. Значок миші: запуск за кліком.'));
 }
 
 // ---------- find & replace ----------
@@ -2320,7 +2353,7 @@ function renderNotesPane() {
   const s = slideCur();
   let ta = $('textarea', pane);
   if (!ta) {
-    ta = h('textarea', { class: 'inp', placeholder: 'Нотатки доповідача для цього слайда — видно лише вам у панелі доповідача' });
+    ta = h('textarea', { class: 'inp', placeholder: 'Нотатки доповідача для цього слайда. Їх бачите лише ви у панелі доповідача' });
     ta.addEventListener('input', () => { const sl = slideCur(); ck('notes' + sl.id); sl.notes = ta.value; dirty = true; scheduleSave(); });
     ta.addEventListener('keydown', (e) => e.stopPropagation());
     pane.replaceChildren(h('div', { class: 'nphead' }, icon('notes'), 'Нотатки доповідача'), ta);
@@ -2642,7 +2675,7 @@ async function aiDialog(pt) {
   const keyRow = h('div', { class: 'airow', style: provider === 'gemini' ? '' : 'display:none' },
     h('input', { class: 'inp', type: 'password', placeholder: cfg.hasKey ? 'Ключ збережено на цьому комп’ютері' : 'Вставте ключ Gemini API (aistudio.google.com)', onchange: async (e) => { const v = e.target.value.trim(); if (v) { await api.aiSettings({ geminiKey: v }); e.target.value = ''; e.target.placeholder = 'Ключ збережено на цьому комп’ютері'; toast('Ключ Gemini збережено'); } } }));
   const provChips = chips([['free', 'Безкоштовно, без ключа'], ['gemini', 'Gemini (ваш ключ)']], () => provider, v => { provider = v; keyRow.style.display = v === 'gemini' ? '' : 'none'; api.aiSettings({ provider: v }); });
-  const go = h('button', { class: 'btn-primary', onclick: () => run() }, icon('sparkle2'), 'Згенерувати');
+  const go = h('button', { class: 'btn-primary', onclick: () => run() }, 'Згенерувати');
   async function run() {
     const prompt = ta.value.trim(); if (!prompt) { ta.focus(); return; }
     const full = style ? `${prompt}, ${style}` : prompt;
@@ -2661,13 +2694,13 @@ async function aiDialog(pt) {
       cell.onclick = (e) => { if (e.target === img) cell.querySelector('button').click(); };
     }).catch(err => { const cell = grid.children[base + i]; cell.classList.remove('loading'); cell.replaceChildren(h('div', { class: 'aierr' }, String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))); }));
     await Promise.allSettled(jobs);
-    go.disabled = false; status.textContent = (provider === 'free' ? 'Натисніть ще раз — з’явиться ще один варіант. Безкоштовний генератор додає маленький знак у кутку; Gemini з вашим ключем — без знака.' : 'Натисніть ще раз — з’явиться ще один варіант.');
+    go.disabled = false; status.textContent = (provider === 'free' ? 'Натисніть ще раз, і з’явиться ще один варіант. Безкоштовний генератор додає маленький знак у кутку; Gemini з вашим ключем — без знака.' : 'Натисніть ще раз, і з’явиться ще один варіант.');
   }
   ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) run(); });
   const m = h('div', { class: 'modal-bg', onclick: (e) => { if (e.target === m) close(); } },
     h('div', { class: 'modal glass aimodal', style: 'width:min(760px,94vw)' },
       h('h2', {}, 'Згенерувати зображення ШІ'),
-      h('p', { class: 'hint', style: 'margin:-6px 0 12px' }, 'Опишіть картинку будь-якою мовою. Ctrl+Enter — згенерувати.'),
+      h('p', { class: 'hint', style: 'margin:-6px 0 12px' }, 'Опишіть картинку будь-якою мовою. Ctrl+Enter, щоб згенерувати.'),
       ta,
       h('div', { class: 'airow' }, h('span', { class: 'lbl' }, 'Стиль'), chips(AI_STYLES, () => style, v => { style = v; })),
       h('div', { class: 'airow' }, h('span', { class: 'lbl' }, 'Формат'), chips([['16:9', '16:9 слайд'], ['1:1', '1:1'], ['4:3', '4:3'], ['9:16', '9:16']], () => ratio, v => { ratio = v; })),
@@ -2680,8 +2713,8 @@ async function aiDialog(pt) {
 
 // ---- "Presentation from AI": topic -> outline (free text model) -> animated deck with morph and AI images ----
 const DECK_STYLES = {
-  dark: { name: 'Темний SaaS', bg: { color: '#07070c', grad: 'radial', color2: '#1b1638', cx: 20, cy: 0, fx: 'particles', fxColor: '#9d8bff', fxColor2: '#22d3ee' }, tx: '#ffffff', mu: '#a7a3c2', ac: '#9d8bff', ac2: '#22d3ee', head: 'Manrope', body: 'Inter', card: '#ffffff', cardOp: .06 },
-  light: { name: 'Світлий мінімал', bg: { color: '#f6f5f8', grad: 'radial', color2: '#e6e1fa', cx: 85, cy: 0 }, tx: '#1d1938', mu: '#6b6780', ac: '#6d5cf0', ac2: '#ec4899', head: 'Manrope', body: 'Inter', card: '#1d1938', cardOp: .05 },
+  dark: { name: 'Графіт', bg: { color: '#111113' }, tx: '#f2efe9', mu: '#a39f97', ac: '#c9a45c', ac2: '#c9a45c', head: 'Jost', body: 'Fira Sans', card: '#ffffff', cardOp: .05 },
+  light: { name: 'Папір', bg: { color: '#f6f4ef' }, tx: '#1b1a17', mu: '#5f5b53', ac: '#1f4fd1', ac2: '#1f4fd1', head: 'Jost', body: 'Fira Sans', card: '#1b1a17', cardOp: .045 },
   museum: { name: 'Музейна класика', bg: { color: '#0b0907', grad: 'radial', color2: '#2a1a10', cx: 50, cy: 10, grain: true, vignette: true }, tx: '#efe6d2', mu: '#b9a98a', ac: '#c9a45c', ac2: '#e7cf93', head: 'Playfair Display', body: 'Cormorant Garamond', card: '#c9a45c', cardOp: .08 }
 };
 function buildAiDeck(d, st, imgs) {
@@ -2694,10 +2727,8 @@ function buildAiDeck(d, st, imgs) {
   // cover
   const hasCover = img('cover', imgs[0]);
   slides.push(slide([
-    S('glow', hasCover ? 980 : 520, -160, 1000, 900, { fill: P.ac, fillOpacity: .35, blur: 90 }, { a: 'pulse', m: 'glow' }),
-    ...(hasCover ? [I('cover', 1040, 140, 760, 800, { radius: 36, mask: 'rounded', shadow: true, pos: '50% 50%' }, { a: 'kenburns', d: 200, m: 'img' })] : []),
-    label('Презентація', 140, 300),
-    T(d.title || 'Презентація', 130, 350, hasCover ? 860 : 1600, 330, { font: P.head, size: (d.title || '').length > 24 ? 92 : 120, weight: 700, color: P.tx, color2: P.ac, gradAngle: 180, lh: 1.02, ls: -.03 }, { a: 'maskUp', d: 300, m: 'title' }),
+    ...(hasCover ? [I('cover', 1040, 140, 760, 800, { radius: 8, mask: 'rounded', pos: '50% 50%' }, { a: 'fadeUp', d: 200, m: 'img' })] : []),
+    T(d.title || 'Презентація', 130, 350, hasCover ? 860 : 1600, 330, { font: P.head, size: (d.title || '').length > 24 ? 92 : 120, weight: 600, color: P.tx, lh: 1.02, ls: -.02 }, { a: 'maskUp', d: 300, m: 'title' }),
     T(d.subtitle || '', 140, 700, hasCover ? 820 : 1500, 120, { font: P.body, size: 38, color: P.mu, lh: 1.35 }, { a: 'fadeUp', d: 900, m: 'sub' })
   ], P.bg, 'fade', 'Привітайтеся й назвіть тему.'));
   // content slides
@@ -2706,12 +2737,10 @@ function buildAiDeck(d, st, imgs) {
     const bullets = (s.bullets || []).slice(0, 4);
     const w = has ? 800 : 1600;
     slides.push(slide([
-      S('glow', has ? -260 : 900, 500, 900, 800, { fill: i % 2 ? P.ac2 : P.ac, fillOpacity: .22, blur: 90 }, { a: 'float', m: 'glow' }),
-      ...(has ? [I(key, 1040, 160, 740, 760, { radius: 32, mask: 'rounded', shadow: true, pos: '50% 50%' }, { a: 'blurIn', d: 250, m: 'img' })] : []),
-      label(String(i + 1).padStart(2, '0') + ' / ' + String(d.slides.length).padStart(2, '0'), 140, 170, { d: 0 }),
-      T(s.title || '', 130, 220, w, 220, { font: P.head, size: (s.title || '').length > 30 ? 62 : 76, weight: 700, color: P.tx, lh: 1.08, ls: -.025 }, { a: 'fadeUp', d: 150, m: 'title' }),
+      ...(has ? [I(key, 1040, 160, 740, 760, { radius: 8, mask: 'rounded', pos: '50% 50%' }, { a: 'fadeUp', d: 250, m: 'img' })] : []),
+      T(s.title || '', 130, 220, w, 220, { font: P.head, size: (s.title || '').length > 30 ? 62 : 76, weight: 600, color: P.tx, lh: 1.08, ls: -.015 }, { a: 'fadeUp', d: 150, m: 'title' }),
       ...bullets.flatMap((b, j) => [
-        S('rect', 140, 480 + j * 118, w, 96, { fill: P.card, fillOpacity: P.cardOp, radius: 22, stroke: P.card, strokeOpacity: .1, strokeWidth: 1 }, { a: 'fadeUp', d: 450 + j * 220 }),
+        S('rect', 140, 480 + j * 118, w, 96, { fill: P.card, fillOpacity: P.cardOp, radius: 6 }, { a: 'fadeUp', d: 450 + j * 220 }),
         S('ellipse', 172, 516 + j * 118, 24, 24, { fill: j % 2 ? P.ac2 : P.ac }, { a: 'scaleIn', d: 520 + j * 220 }),
         T(b, 222, 496 + j * 118, w - 110, 70, { font: P.body, size: 32, color: P.tx, lh: 1.25, valign: 'middle' }, { a: 'fadeUp', d: 560 + j * 220 })
       ])
@@ -2719,10 +2748,9 @@ function buildAiDeck(d, st, imgs) {
   });
   // finale
   slides.push(slide([
-    S('glow', 460, 160, 1000, 800, { fill: P.ac, fillOpacity: .35, blur: 100 }, { a: 'pulse', m: 'glow' }),
-    T('Дякую за увагу!', 160, 360, 1600, 220, { font: P.head, size: 150, weight: 700, color: P.tx, color2: P.ac, gradAngle: 180, align: 'center', lh: 1, ls: -.03 }, { a: 'shine', d: 200, m: 'title' }),
-    T('Запитання?', 460, 640, 1000, 80, { font: P.body, size: 46, color: P.mu, align: 'center' }, { a: 'typewriter', d: 900, ax: { dur: 900 }, m: 'sub' })
-  ], P.bg, 'circle', 'Подякуйте й запросіть до запитань.', { confetti: true, confettiColors: [P.ac, P.ac2, '#ffffff'] }));
+    T('Дякую за увагу!', 160, 360, 1600, 220, { font: P.head, size: 140, weight: 600, color: P.tx, align: 'center', lh: 1, ls: -.02 }, { a: 'fadeUp', d: 200, m: 'title' }),
+    T('Запитання?', 460, 640, 1000, 80, { font: P.body, size: 46, color: P.mu, align: 'center' }, { a: 'fadeUp', d: 600, m: 'sub' })
+  ], P.bg, 'fade', 'Подякуйте й запросіть до запитань.'));
   return { format: 'aurea', version: 1, title: d.title || 'Презентація ШІ', theme: { name: 'ai-' + st, colors: [P.bg.color, P.ac, P.ac2, P.tx, P.mu, '#ffffff'] }, slides, assets };
 }
 async function aiDeckDialog() {
@@ -2769,7 +2797,7 @@ async function aiDeckDialog() {
       const proj = buildAiDeck(d, style, imgs);
       running = false; m.remove();
       loadProject(proj, null);
-      toast('Презентацію створено ШІ — натисніть «Показ», щоб подивитися');
+      toast('Презентацію створено. Натисніть «Показ», щоб подивитися');
       s3.ok();
     } catch (err) {
       step(String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')).fail();
@@ -2802,17 +2830,16 @@ function exportPptxDialog() {
       h('h2', {}, 'Експорт у формат .pptx'),
       h('p', { class: 'hint', style: 'font-size:13px;margin:-6px 0 14px' }, 'Файл .pptx можна відкрити в інших редакторах презентацій. Ось що переноситься:'),
       h('div', { class: 'pplist' },
-        h('div', {}, h('b', { class: 'ok' }, '✓'), 'Текст, шрифти, кольори, розміри й розташування'),
-        h('div', {}, h('b', { class: 'ok' }, '✓'), 'Фігури, лінії, тіні, картинки (з масками й фільтрами), іконки'),
-        h('div', {}, h('b', { class: 'ok' }, '✓'), 'Діаграми — як справжні редаговані діаграми'),
-        h('div', {}, h('b', { class: 'ok' }, '✓'), 'Тло слайдів (колір, градієнт, фото) і нотатки доповідача'),
-        h('div', {}, h('b', { class: 'part' }, '≈'), 'Переходи — найближчі стандартні (fade, push, zoom, circle…). Morph — справжній «Морфінг» PowerPoint'),
-        h('div', {}, h('b', { class: 'part' }, '≈'), 'Анімації появи — найближчі ефекти PowerPoint (виринання, масштаб, виліт, поява смугами, по словах і по буквах) з тими ж затримками й кліками'),
-        h('div', {}, h('b', { class: 'no' }, '✕'), 'Не переносяться: лічильники, shine, друкарська машинка, ріст діаграм, живі фони, конфеті, градієнт тексту'),
-        h('div', {}, h('b', { class: 'part' }, '!'), 'Шрифти мають бути встановлені на комп’ютері, де відкривають файл')),
+        h('h4', {}, 'Переноситься як є'),
+        h('p', {}, 'Текст і шрифти, фігури, лінії, тіні, картинки з масками, іконки, таблиці, діаграми (редаговані), тло слайдів, нотатки доповідача.'),
+        h('h4', {}, 'Найближчими засобами PowerPoint'),
+        h('p', {}, 'Morph стає «Морфінгом». Анімації появи стають стандартними ефектами (виринання, масштаб, виліт, поява смугами, по словах і по буквах) з тими самими затримками й кліками.'),
+        h('h4', {}, 'Лише в експорті HTML'),
+        h('p', {}, 'Лічильники, shine, друкарська машинка, ріст діаграм, живі фони, конфеті, градієнт у тексті.'),
+        h('p', { class: 'hint' }, 'Шрифти мають бути встановлені на комп’ютері, де відкривають файл. Після експорту програма покаже їх список.')),
       tglIn('Переносити переходи між слайдами', true, v => { o.transitions = v; }),
       tglIn('Переносити анімації появи', true, v => { o.anims = v; }),
-      h('p', { class: 'hint' }, 'Якщо інша програма скаже, що файл треба «відновити», — експортуйте ще раз без анімацій.'),
+      h('p', { class: 'hint' }, 'Якщо інша програма скаже, що файл треба «відновити», експортуйте ще раз без анімацій.'),
       h('div', { class: 'row', style: 'margin-top:14px' }, h('div', { class: 'spacer' }), h('button', { class: 'btn', onclick: close }, 'Скасувати'),
         h('button', { class: 'btn-primary', onclick: async () => { close(); await exportPptx(o); } }, icon('export'), 'Експортувати .pptx'))));
   document.body.append(m);
@@ -2999,7 +3026,7 @@ function commandPalette() {
     if (e.key === 'Escape') close();
   });
   const m = h('div', { class: 'modal-bg cpbg', onclick: (e) => { if (e.target === m) close(); } },
-    h('div', { class: 'modal glass cpmodal' }, h('div', { class: 'cphead' }, icon('command'), inp), list, h('div', { class: 'cpfoot' }, '↑↓ — вибір · Enter — виконати · Esc — закрити')));
+    h('div', { class: 'modal glass cpmodal' }, h('div', { class: 'cphead' }, icon('command'), inp), list, h('div', { class: 'cpfoot' }, '↑↓ вибір · Enter виконати · Esc закрити')));
   document.body.append(m); render(); setTimeout(() => inp.focus(), 20);
 }
 function showKeysV4() {
@@ -3016,7 +3043,7 @@ function showKeysV4() {
   const extra = [['Зсув на 1 / 10 px', '← → ↑ ↓ / Shift'], ['Копія перетягуванням', 'Alt + тягнути'], ['Без прилипання', 'Ctrl + тягнути'], ['Пропорційно', 'Shift + тягнути'], ['Масштаб', 'Ctrl + коліщатко'], ['У показі: лазер / перо / стерти', 'L / D / E'], ['У показі: чорний екран', 'B']];
   const m = h('div', { class: 'modal-bg', onclick: (e) => { if (e.target === m) m.remove(); } },
     h('div', { class: 'modal glass', style: 'width:min(980px,94vw)' }, h('h2', {}, 'Гарячі клавіші'),
-      h('p', { class: 'hint', style: 'margin:-8px 0 14px' }, 'Ctrl+K — палітра команд: просто почніть писати, що зробити.'),
+      h('p', { class: 'hint', style: 'margin:-8px 0 14px' }, 'Ctrl+K відкриває палітру команд: просто почніть писати, що зробити.'),
       h('div', { class: 'kgrid' }, groups.map(([g, keys]) => h('div', { class: 'kcol' }, h('div', { class: 'agroup' }, g), keys.map(k => h('div', { class: 'krow' }, h('span', {}, byKey[k] || k), h('kbd', {}, k))))),
         h('div', { class: 'kcol' }, h('div', { class: 'agroup' }, 'Миша та показ'), extra.map(([a, b]) => h('div', { class: 'krow' }, h('span', {}, a), h('kbd', {}, b)))))));
   document.body.append(m);
